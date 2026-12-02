@@ -8,7 +8,7 @@ let package = Package(
         .macOS(.v13),
     ],
     products: [
-        .library(name: "CSQLite", targets: ["CSQLite"]),
+        .library(name: "CSQLite", type: .static, targets: ["CSQLite"]),
     ],
     targets: [
         .target(
