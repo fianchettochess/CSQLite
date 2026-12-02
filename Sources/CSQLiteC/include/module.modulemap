@@ -1,0 +1,4 @@
+module CSQLiteC [system] {
+    umbrella header "CSQLiteC.h"
+    export *
+}

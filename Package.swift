@@ -8,12 +8,12 @@ let package = Package(
         .macOS(.v13),
     ],
     products: [
-        .library(name: "CSQLite", type: .static, targets: ["CSQLite"]),
+        .library(name: "CSQLite", targets: ["CSQLite"]),
     ],
     targets: [
         .target(
-            name: "CSQLite",
-            path: "Sources/CSQLite",
+            name: "CSQLiteC",
+            path: "Sources/CSQLiteC",
             exclude: ["sqlite3.c"],
             cSettings: [
                 .define("SQLITE_THREADSAFE", to: "1"),
@@ -31,6 +31,11 @@ let package = Package(
             linkerSettings: [
                 .linkedLibrary("m", .when(platforms: [.linux, .android])),
             ]
+        ),
+        .target(
+            name: "CSQLite",
+            dependencies: ["CSQLiteC"],
+            path: "Sources/CSQLite"
         ),
         .testTarget(
             name: "CSQLiteTests",
