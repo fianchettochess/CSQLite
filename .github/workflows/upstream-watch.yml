@@ -1,0 +1,89 @@
+name: CSQLite — Watch upstream SQLite
+
+# Daily check for a newer upstream SQLite release on https://www.sqlite.org/download.html.
+# If upstream's published amalgamation version differs from `.upstream-version`,
+# open ONE tracking issue (idempotent across open + closed issues) rendered from
+# `.github/upstream-watch-issue.md`.
+#
+# This workflow only NOTIFIES. It never mutates the repository, tags, or releases —
+# ingesting a new SQLite amalgamation is a deliberate, SHA3-256-verified step
+# via `Tools/update-sqlite.sh`. Mirrors SwiftStockfish and SwiftReckless.
+
+on:
+  schedule:
+    - cron: '57 9 * * *'      # daily, 09:57 UTC (offset from SwiftStockfish/SwiftReckless)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    name: CSQLite — compare pinned vs upstream SQLite
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compare upstream SQLite release against pinned version
+        run: |
+          set -euo pipefail
+
+          pinned="$(tr -d '[:space:]' < .upstream-version)"
+          html="$(mktemp)"
+          curl -fsSL "https://www.sqlite.org/download.html" -o "${html}"
+
+          meta="$(python3 - "${html}" <<'PY'
+          import re, sys
+
+          text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+          m = re.search(
+              r"^PRODUCT,(\d+\.\d+\.\d+),(\d{4}/sqlite-amalgamation-\d+\.zip),(\d+),([0-9a-fA-F]{64})\s*$",
+              text,
+              re.MULTILINE,
+          )
+          if not m:
+              sys.exit("error: could not parse sqlite-amalgamation entry from download.html")
+          print(f"{m.group(1)}\t{m.group(2)}\t{m.group(4).lower()}")
+          PY
+          )"
+
+          IFS=$'\t' read -r latest archive sha3 <<< "${meta}"
+          echo "pinned=${pinned}  upstream-latest=${latest}  archive=${archive}"
+
+          if [ "${latest}" = "${pinned}" ]; then
+            echo "Already at the latest upstream SQLite release; nothing to do."
+            exit 0
+          fi
+
+          # Idempotent: never open a second issue for the same upstream version,
+          # even if a prior one was already closed.
+          marker="SQLite ${latest}"
+          existing="$(gh issue list --state all --limit 200 --json title \
+            --jq "[.[] | select(.title | contains(\"${marker}\"))] | length")"
+          if [ "${existing}" != "0" ]; then
+            echo "Tracking issue for '${marker}' already exists; nothing to do."
+            exit 0
+          fi
+
+          gh label create upstream-update --color 1D76DB \
+            --description "A new upstream SQLite release is available" \
+            --force >/dev/null 2>&1 || true
+
+          latest_underscore="${latest//./_}"
+          body="$(mktemp)"
+          sed \
+            -e "s|@PINNED@|${pinned}|g" \
+            -e "s|@LATEST@|${latest}|g" \
+            -e "s|@LATEST_UNDERSCORE@|${latest_underscore}|g" \
+            -e "s|@ARCHIVE@|${archive}|g" \
+            -e "s|@SHA3@|${sha3}|g" \
+            .github/upstream-watch-issue.md > "${body}"
+
+          gh issue create \
+            --title "Upstream update: SQLite ${latest} available (pinned: ${pinned})" \
+            --label upstream-update \
+            --body-file "${body}"
