@@ -24,8 +24,6 @@ let package = Package(
                 .define("SQLITE_OMIT_DEPRECATED"),
                 .define("SQLITE_OMIT_SHARED_CACHE"),
                 .define("SQLITE_OMIT_LOAD_EXTENSION"),
-                .define("SQLITE_ENABLE_DESERIALIZE"),
-                .define("SQLITE_ENABLE_FTS5"),
                 .define("SQLITE_ENABLE_API_ARMOR"),
             ],
             linkerSettings: [

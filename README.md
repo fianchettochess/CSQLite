@@ -4,7 +4,13 @@ Self-contained SQLite 3 amalgamation Swift package for Apple, Linux, Android, an
 
 ## Why it exists
 
-System SQLite headers and build options differ widely across Apple SDKs, Linux distributions, Android NDKs, and Windows toolchains. Bundling the untouched official amalgamation with fixed compile-time flags (`SQLITE_THREADSAFE=1`, `SQLITE_DQS=0`, `SQLITE_DEFAULT_WAL_SYNCHRONOUS=2`, `SQLITE_OMIT_LOAD_EXTENSION`, `SQLITE_ENABLE_DESERIALIZE`, `SQLITE_ENABLE_FTS5`, `SQLITE_ENABLE_API_ARMOR`) gives every Fianchetto face identical SQLite behavior with zero `.unsafeFlags` and zero warnings under Xcode Clang modules.
+System SQLite headers and build options differ widely across Apple SDKs, Linux distributions, Android NDKs, and Windows toolchains. Bundling the untouched official amalgamation with fixed compile-time flags (`SQLITE_THREADSAFE=1`, `SQLITE_DQS=0`, `SQLITE_DEFAULT_WAL_SYNCHRONOUS=2`, `SQLITE_OMIT_LOAD_EXTENSION`, `SQLITE_ENABLE_API_ARMOR`; serialize/deserialize are on by default since SQLite 3.36, and FTS5 is not compiled) gives every Fianchetto face identical SQLite behavior with zero `.unsafeFlags` and zero warnings under Xcode Clang modules.
+
+## Symbol visibility and version tags
+
+On ELF targets (Linux, Android) `sqlite3_*` symbols are hidden (`Sources/CSQLiteC/sqlite3_wrapper.c`), so a Fianchetto shared object never interposes with the system `libsqlite3` that GTK loads. Apple and Windows are unchanged.
+
+The embedded SQLite version is in `.upstream-version` and `sqlite3_libversion()`. A package tag's patch number may run ahead of it when only this package changed: tags 3.54.2 and 3.54.3 shipped the 3.54.1 amalgamation (sqlite.org has published no later release than 3.54.1), and 3.54.4 is a package revision of the same amalgamation. Trust `.upstream-version`, not the tag.
 
 ## Requirements
 
@@ -19,7 +25,7 @@ System SQLite headers and build options differ widely across Apple SDKs, Linux d
 Add `CSQLite` to your `Package.swift` dependencies:
 
 ```swift
-.package(url: "https://github.com/fianchettochess/CSQLite.git", from: "3.54.3")
+.package(url: "https://github.com/fianchettochess/CSQLite.git", from: "3.54.4")
 ```
 
 ## Products
