@@ -1,4 +1,9 @@
-# CSQLite
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/banner-dark.svg">
+    <img src="docs/brand/banner-light.svg" alt="CSQLite" width="100%">
+  </picture>
+</p>
 
 Self-contained SQLite 3 amalgamation Swift package for Apple, Linux, Android, and Windows (`x86_64-unknown-windows-msvc`). It owns the vendored upstream C amalgamation and cross-platform SwiftPM build flags; it intentionally leaves higher-level SQLite wrappers, migrations, and domain storage to callers such as [FianchettoKit](https://github.com/fianchettochess/FianchettoKit).
 
